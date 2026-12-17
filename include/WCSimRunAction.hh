@@ -68,7 +68,18 @@ public:
   void CloseOutputFile();
   void CreateNewOutputFile();
 
+  // When true, WCSimEventAction force-saves every track that produced a detected
+  // photon, plus that track's ancestor chain, and WCSimTrackingAction also saves
+  // neutron-lineage tracks and e+/e- above 0.8 MeV from compt/conv/phot/eIoni/hIoni/ionIoni,
+  // so the per-hit DirectParentID always resolves to a real track in the output.
+  // Set from the macro via /WCSimIO/SaveTracksOnDemand; default true. False gives the
+  // previous save behaviour.
+  void SetSaveTracksOnDemand(G4bool choice) { saveTracksOnDemand = choice; }
+  G4bool GetSaveTracksOnDemand() const { return saveTracksOnDemand; }
+
 private:
+  G4bool saveTracksOnDemand = true;
+
   // MFechner : set by the messenger
   std::string RootFileName;
   std::string RootFileNameBase;

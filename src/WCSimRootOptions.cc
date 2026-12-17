@@ -51,10 +51,15 @@ void WCSimRootOptions::PopulateFileVersion()
   if(dont_have_git) return;
 
   std::cout<<"Attempting to fetch git head commit hash"<<std::endl;
+  // the source directory can be given at run time with the WCSIMDIR environment
+  // variable (e.g. a shallow clone shipped to the grid, where the build path does not exist)
+  const char* wcsimdir_env = getenv("WCSIMDIR");
+  std::string wcsimdir = (wcsimdir_env && wcsimdir_env[0]) ? std::string(wcsimdir_env) : std::string(WCSIMDIR);
+  std::cout<<"Reading the git commit hash from "<<wcsimdir<<std::endl;
   // if we have a branch checked out then 'cat ${WCSIMDIR}/.git/HEAD' returns "ref: refs/heads/branchname"
   // the commit hash is then stored in ${WCSIMDIR}/.git/refs/heads/branchname
   // if we have a detached head, then 'cat ${WCSIMDIR}/.git/HEAD' returns the commit hash directly.
-  command = std::string("WCSIMDIR='")+std::string(WCSIMDIR)+"' && "
+  command = std::string("WCSIMDIR='")+wcsimdir+"' && "
        " nfields=$(cat ${WCSIMDIR}/.git/HEAD | awk '{ print NF; }'); "
        " if [ $nfields -eq 2 ]; then "
        "    cat ${WCSIMDIR}/.git/$(cat ${WCSIMDIR}/.git/HEAD | awk '{ print $NF; }') > CommitHash.txt;"
@@ -87,9 +92,9 @@ void WCSimRootOptions::PopulateFileVersion()
     std::cout<<"Current WCSim commit hash is: "<<CommitHash<<std::endl;
   } else {
     std::cerr<<"Unable to read WCSim commit hash\n"
-             <<"Please ensure you built WCSim from a git repository"<<std::endl;
-    //       <<"If working on the grid fetch the minimum code with e.g.\n"
-    //       <<"`git clone --depth 1 --single-branch -b annie https://github.com/ANNIEsoft/WCSim.git`"<<std::endl;
+             <<"Please ensure you built WCSim from a git repository\n"
+             <<"If running from a copy of the code (e.g. on the grid), ship a shallow clone of the\n"
+             <<"commit WCSim was built from (`git clone --depth 1`) and set WCSIMDIR to it"<<std::endl;
     // Hmm, this could cause grid jobs to fail if someone got their code as a zip file,
     // but if you're running on the grid it's probably all the more important your outputs
     // are properly git tagged. So we will fail.
@@ -98,7 +103,7 @@ void WCSimRootOptions::PopulateFileVersion()
   
   // we can also warn if there are any outstanding changes, as in this case
   // the corresponding commit may not be an accurate representation of the code
-  command = std::string("(WCSIMDIR='") + std::string(WCSIMDIR) + "' && "
+  command = std::string("(WCSIMDIR='") + wcsimdir + "' && "
             " cd ${WCSIMDIR}/ && rm -f gitstatusstring.txt && "
             " git diff HEAD > gitstatusstring.txt && "
             " if [ -s gitstatusstring.txt ]; then /bin/false; fi )";
